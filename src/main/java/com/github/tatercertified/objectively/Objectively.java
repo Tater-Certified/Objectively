@@ -35,7 +35,7 @@ public class Objectively implements ModInitializer {
         ServerPlayConnectionEvents.JOIN.register((serverPlayNetworkHandler, packetSender, minecraftServer) -> {
             ServerPlayerEntity player = serverPlayNetworkHandler.player;
             for (ScoreboardObjective objective : objectivesOnJoin) {
-                if (Objectives.notHaveObjective(player, player.getScoreboard(), objective)) {
+                if (Objectives.notHaveObjective(player, minecraftServer.getScoreboard(), objective)) {
                     minecraftServer.getScoreboard().getOrCreateScore(serverPlayNetworkHandler.player, objective);
                 }
             }
