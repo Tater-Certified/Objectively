@@ -4,14 +4,17 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.gamerule.v1.GameRuleFactory;
-import net.fabricmc.fabric.api.gamerule.v1.GameRuleRegistry;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.scoreboard.ScoreboardObjective;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.world.GameRules;
+import net.minecraft.util.Identifier;
+import net.minecraft.world.rule.GameRule;
+import net.minecraft.world.rule.GameRuleCategory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,8 +26,12 @@ import java.util.List;
 public class Objectively implements ModInitializer {
     public static final List<ScoreboardObjective> objectivesOnJoin = new ArrayList<>();
     private static final Path OBJECTIVELY_FILE_PATH = FabricLoader.getInstance().getConfigDir().resolve("objectively.json");
+    private static final Logger LOGGER = LoggerFactory.getLogger("Objectively");
 
-    public static final GameRules.Key<GameRules.IntRule> SCOREBOARD_QUERY_FREQ = GameRuleRegistry.register("scoreboardQueryFrequency", GameRules.Category.PLAYER, GameRuleFactory.createIntRule(1, 1));
+    public static final GameRule<Integer> SCOREBOARD_QUERY_FREQ = GameRuleBuilder.forInteger(1)
+            .minValue(1)
+            .category(GameRuleCategory.PLAYER)
+            .buildAndRegister(Identifier.of("objectively", "scoreboardQueryFrequency"));
 
     @Override
     public void onInitialize() {
@@ -75,7 +82,7 @@ public class Objectively implements ModInitializer {
                 );
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            LOGGER.error("Failed to parse config: ", e);
         }
     }
 }

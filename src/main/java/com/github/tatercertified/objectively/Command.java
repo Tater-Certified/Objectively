@@ -6,6 +6,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.command.argument.ScoreboardObjectiveArgumentType;
 import net.minecraft.scoreboard.ScoreboardObjective;
+import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.command.GameModeCommand;
 import net.minecraft.server.command.ServerCommandSource;
 
 import static net.minecraft.server.command.CommandManager.argument;
@@ -16,7 +18,7 @@ public class Command {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, dedicated) -> {
             dispatcher.register(literal("objectively")
                     .requires(ServerCommandSource::isExecutedByPlayer)
-                    .requires(source -> source.hasPermissionLevel(4))
+                    .requires(CommandManager.requirePermissionLevel(GameModeCommand.PERMISSION_CHECK))
                     .then(argument("objective", ScoreboardObjectiveArgumentType.scoreboardObjective())
                             .then(argument("assign_default", BoolArgumentType.bool()).executes(Command::setDefault))));
         });

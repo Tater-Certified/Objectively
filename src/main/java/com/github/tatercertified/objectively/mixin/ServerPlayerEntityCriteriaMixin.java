@@ -8,12 +8,11 @@ import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.network.packet.s2c.play.ExperienceBarUpdateS2CPacket;
 import net.minecraft.scoreboard.ScoreboardCriterion;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayNetworkHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -41,8 +40,7 @@ public abstract class ServerPlayerEntityCriteriaMixin extends PlayerEntity {
     @Shadow public ServerPlayNetworkHandler networkHandler;
 
     @Shadow
-    @Final
-    private MinecraftServer server;
+    public abstract ServerWorld getEntityWorld();
 
     public ServerPlayerEntityCriteriaMixin(World world, GameProfile gameProfile) {
         super(world, gameProfile);
@@ -55,7 +53,7 @@ public abstract class ServerPlayerEntityCriteriaMixin extends PlayerEntity {
             this.syncedExperience = this.totalExperience;
             this.networkHandler.sendPacket(new ExperienceBarUpdateS2CPacket(this.experienceProgress, this.totalExperience, this.experienceLevel));
         }
-        if (this.age % this.server.getGameRules().getInt(Objectively.SCOREBOARD_QUERY_FREQ) == 0) {
+        if (this.age % this.getEntityWorld().getGameRules().getValue(Objectively.SCOREBOARD_QUERY_FREQ) == 0) {
             // These are the vanilla ones
             if (this.getHealth() + this.getAbsorptionAmount() != this.lastHealthScore) {
                 this.lastHealthScore = this.getHealth() + this.getAbsorptionAmount();
