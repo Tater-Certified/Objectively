@@ -7,12 +7,12 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.scoreboard.ScoreboardObjective;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
-import net.minecraft.world.rule.GameRule;
-import net.minecraft.world.rule.GameRuleCategory;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.gamerules.GameRule;
+import net.minecraft.world.level.gamerules.GameRuleCategory;
+import net.minecraft.world.scores.Objective;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,14 +24,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Objectively implements ModInitializer {
-    public static final List<ScoreboardObjective> objectivesOnJoin = new ArrayList<>();
+    public static final List<Objective> objectivesOnJoin = new ArrayList<>();
     private static final Path OBJECTIVELY_FILE_PATH = FabricLoader.getInstance().getConfigDir().resolve("objectively.json");
     private static final Logger LOGGER = LoggerFactory.getLogger("Objectively");
 
     public static final GameRule<Integer> SCOREBOARD_QUERY_FREQ = GameRuleBuilder.forInteger(1)
             .minValue(1)
             .category(GameRuleCategory.PLAYER)
-            .buildAndRegister(Identifier.of("objectively", "scoreboardQueryFrequency"));
+            .buildAndRegister(Identifier.fromNamespaceAndPath("objectively", "scoreboard_query_frequency"));
 
     @Override
     public void onInitialize() {
@@ -40,10 +40,10 @@ public class Objectively implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTING.register(this::loadObjectives);
 
         ServerPlayConnectionEvents.JOIN.register((serverPlayNetworkHandler, packetSender, minecraftServer) -> {
-            ServerPlayerEntity player = serverPlayNetworkHandler.player;
-            for (ScoreboardObjective objective : objectivesOnJoin) {
+            ServerPlayer player = serverPlayNetworkHandler.player;
+            for (Objective objective : objectivesOnJoin) {
                 if (Objectives.notHaveObjective(player, minecraftServer.getScoreboard(), objective)) {
-                    minecraftServer.getScoreboard().getOrCreateScore(serverPlayNetworkHandler.player, objective);
+                    minecraftServer.getScoreboard().getOrCreatePlayerScore(serverPlayNetworkHandler.player, objective);
                 }
             }
         });
@@ -51,7 +51,7 @@ public class Objectively implements ModInitializer {
 
     public static void saveObjectives() {
         List<String> objectiveNames = new ArrayList<>(objectivesOnJoin.size());
-        for (ScoreboardObjective objective : objectivesOnJoin) {
+        for (Objective objective : objectivesOnJoin) {
             objectiveNames.add(objective.getName());
         }
 
