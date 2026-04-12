@@ -3,92 +3,92 @@ package com.github.tatercertified.objectively.mixin;
 import com.github.tatercertified.objectively.Objectively;
 import com.github.tatercertified.objectively.Objectives;
 import com.mojang.authlib.GameProfile;
-import net.minecraft.advancement.criterion.Criteria;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.packet.s2c.play.ExperienceBarUpdateS2CPacket;
-import net.minecraft.scoreboard.ScoreboardCriterion;
-import net.minecraft.server.network.ServerPlayNetworkHandler;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.World;
+import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(ServerPlayerEntity.class)
-public abstract class ServerPlayerEntityCriteriaMixin extends PlayerEntity {
-    @Shadow protected abstract void updateScores(ScoreboardCriterion criterion, int score);
+@Mixin(ServerPlayer.class)
+public abstract class ServerPlayerEntityCriteriaMixin extends Player {
+    @Shadow protected abstract void updateScoreForCriteria(ObjectiveCriteria criterion, int score);
 
-    @Shadow private float lastHealthScore;
+    @Shadow private float lastRecordedHealthAndAbsorption;
 
-    @Shadow private int lastFoodScore;
+    @Shadow private int lastRecordedFoodLevel;
 
-    @Shadow private int lastAirScore;
+    @Shadow private int lastRecordedAirLevel;
 
-    @Shadow private int lastArmorScore;
+    @Shadow private int lastRecordedArmor;
 
-    @Shadow private int lastExperienceScore;
+    @Shadow private int lastRecordedExperience;
 
-    @Shadow private int lastLevelScore;
+    @Shadow private int lastRecordedLevel;
 
-    @Shadow private int syncedExperience;
+    @Shadow private int lastSentExp;
 
-    @Shadow public ServerPlayNetworkHandler networkHandler;
+    @Shadow public ServerGamePacketListenerImpl connection;
 
     @Shadow
-    public abstract ServerWorld getEntityWorld();
+    public abstract ServerLevel level();
 
-    public ServerPlayerEntityCriteriaMixin(World world, GameProfile gameProfile) {
+    public ServerPlayerEntityCriteriaMixin(Level world, GameProfile gameProfile) {
         super(world, gameProfile);
     }
 
-    @Inject(method = "playerTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerPlayerEntity;getHealth()F", ordinal = 3), cancellable = true)
+    @Inject(method = "doTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;getHealth()F", ordinal = 3), cancellable = true)
     private void objectively$reduceScoreboardUpdateFrequency(CallbackInfo ci) {
         // This one shouldn't be reduced
-        if (this.totalExperience != this.syncedExperience) {
-            this.syncedExperience = this.totalExperience;
-            this.networkHandler.sendPacket(new ExperienceBarUpdateS2CPacket(this.experienceProgress, this.totalExperience, this.experienceLevel));
+        if (this.totalExperience != this.lastSentExp) {
+            this.lastSentExp = this.totalExperience;
+            this.connection.send(new ClientboundSetExperiencePacket(this.experienceProgress, this.totalExperience, this.experienceLevel));
         }
-        if (this.age % this.getEntityWorld().getGameRules().getValue(Objectively.SCOREBOARD_QUERY_FREQ) == 0) {
+        if (this.tickCount % this.level().getGameRules().get(Objectively.SCOREBOARD_QUERY_FREQ) == 0) {
             // These are the vanilla ones
-            if (this.getHealth() + this.getAbsorptionAmount() != this.lastHealthScore) {
-                this.lastHealthScore = this.getHealth() + this.getAbsorptionAmount();
-                this.updateScores(ScoreboardCriterion.HEALTH, MathHelper.ceil(this.lastHealthScore));
+            if (this.getHealth() + this.getAbsorptionAmount() != this.lastRecordedHealthAndAbsorption) {
+                this.lastRecordedHealthAndAbsorption = this.getHealth() + this.getAbsorptionAmount();
+                this.updateScoreForCriteria(ObjectiveCriteria.HEALTH, Mth.ceil(this.lastRecordedHealthAndAbsorption));
             }
 
-            if (this.hungerManager.getFoodLevel() != this.lastFoodScore) {
-                this.lastFoodScore = this.hungerManager.getFoodLevel();
-                this.updateScores(ScoreboardCriterion.FOOD, MathHelper.ceil((float)this.lastFoodScore));
+            if (this.foodData.getFoodLevel() != this.lastRecordedFoodLevel) {
+                this.lastRecordedFoodLevel = this.foodData.getFoodLevel();
+                this.updateScoreForCriteria(ObjectiveCriteria.FOOD, Mth.ceil((float)this.lastRecordedFoodLevel));
             }
 
-            if (this.getAir() != this.lastAirScore) {
-                this.lastAirScore = this.getAir();
-                this.updateScores(ScoreboardCriterion.AIR, MathHelper.ceil((float)this.lastAirScore));
+            if (this.getAirSupply() != this.lastRecordedAirLevel) {
+                this.lastRecordedAirLevel = this.getAirSupply();
+                this.updateScoreForCriteria(ObjectiveCriteria.AIR, Mth.ceil((float)this.lastRecordedAirLevel));
             }
 
-            if (this.getArmor() != this.lastArmorScore) {
-                this.lastArmorScore = this.getArmor();
-                this.updateScores(ScoreboardCriterion.ARMOR, MathHelper.ceil((float)this.lastArmorScore));
+            if (this.getArmorValue() != this.lastRecordedArmor) {
+                this.lastRecordedArmor = this.getArmorValue();
+                this.updateScoreForCriteria(ObjectiveCriteria.ARMOR, Mth.ceil((float)this.lastRecordedArmor));
             }
 
-            if (this.totalExperience != this.lastExperienceScore) {
-                this.lastExperienceScore = this.totalExperience;
-                this.updateScores(ScoreboardCriterion.XP, MathHelper.ceil((float)this.lastExperienceScore));
+            if (this.totalExperience != this.lastRecordedExperience) {
+                this.lastRecordedExperience = this.totalExperience;
+                this.updateScoreForCriteria(ObjectiveCriteria.EXPERIENCE, Mth.ceil((float)this.lastRecordedExperience));
             }
 
-            if (this.experienceLevel != this.lastLevelScore) {
-                this.lastLevelScore = this.experienceLevel;
-                this.updateScores(ScoreboardCriterion.LEVEL, MathHelper.ceil((float)this.lastLevelScore));
+            if (this.experienceLevel != this.lastRecordedLevel) {
+                this.lastRecordedLevel = this.experienceLevel;
+                this.updateScoreForCriteria(ObjectiveCriteria.LEVEL, Mth.ceil((float)this.lastRecordedLevel));
             }
 
-            Criteria.LOCATION.trigger((ServerPlayerEntity)(Object)this);
+            CriteriaTriggers.LOCATION.trigger((ServerPlayer)(Object)this);
 
             // Objectively Objectives
-            this.updateScores(Objectives.MAX_HEALTH, MathHelper.ceil(this.getAttributeBaseValue(EntityAttributes.MAX_HEALTH)));
+            this.updateScoreForCriteria(Objectives.MAX_HEALTH, Mth.ceil(this.getAttributeBaseValue(Attributes.MAX_HEALTH)));
             ci.cancel();
         }
     }
