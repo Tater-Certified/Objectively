@@ -3,7 +3,7 @@ package com.github.tatercertified.objectively.mixin;
 import com.github.tatercertified.objectively.Objectively;
 import com.github.tatercertified.objectively.Objectives;
 import com.mojang.authlib.GameProfile;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerPlayer.class)
 public abstract class ServerPlayerEntityCriteriaMixin extends Player {
-    @Shadow protected abstract void updateScoreForCriteria(ObjectiveCriteria criterion, int score);
+    @Shadow protected abstract void updateScoreForCriteria(ObjectiveCriteria criteria, int value);
 
     @Shadow private float lastRecordedHealthAndAbsorption;
 
