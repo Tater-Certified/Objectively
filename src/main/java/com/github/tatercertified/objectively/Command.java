@@ -1,11 +1,11 @@
 package com.github.tatercertified.objectively;
 
-import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.commands.arguments.ObjectiveArgument;
 import net.minecraft.server.commands.GameModeCommand;
 import net.minecraft.world.scores.Objective;
@@ -20,13 +20,13 @@ public class Command {
                     .requires(CommandSourceStack::isPlayer)
                     .requires(Commands.hasPermission(GameModeCommand.PERMISSION_CHECK))
                     .then(argument("objective", ObjectiveArgument.objective())
-                            .then(argument("assign_default", BoolArgumentType.bool()).executes(Command::setDefault))));
+                            .then(argument("assign_default", BooleanArgument.bool()).executes(Command::setDefault))));
         });
     }
 
     public static int setDefault(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         Objective objective = ObjectiveArgument.getObjective(context, "objective");
-        boolean setDefault = BoolArgumentType.getBool(context, "assign_default");
+        boolean setDefault = BooleanArgument.getBool(context, "assign_default");
         if (setDefault) {
             Objectively.objectivesOnJoin.add(objective);
         } else {
