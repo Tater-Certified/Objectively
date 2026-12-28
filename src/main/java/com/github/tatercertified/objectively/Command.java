@@ -7,6 +7,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.commands.arguments.ObjectiveArgument;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.commands.GameModeCommand;
 import net.minecraft.world.scores.Objective;
 
@@ -15,9 +16,8 @@ import static net.minecraft.commands.Commands.literal;
 
 public class Command {
     public static void register() {
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, dedicated) -> {
+        CommandRegistrationCallback.EVENT.register((dispatcher, _, _) -> {
             dispatcher.register(literal("objectively")
-                    .requires(CommandSourceStack::isPlayer)
                     .requires(Commands.hasPermission(GameModeCommand.PERMISSION_CHECK))
                     .then(argument("objective", ObjectiveArgument.objective())
                             .then(argument("assign_default", BooleanArgument.bool()).executes(Command::setDefault))));
@@ -25,6 +25,10 @@ public class Command {
     }
 
     public static int setDefault(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        if (!context.getSource().isPlayer()) {
+            context.getSource().sendFailure(Component.literal("This command can only be run by a player."));
+            return 0;
+        }
         Objective objective = ObjectiveArgument.getObjective(context, "objective");
         boolean setDefault = BooleanArgument.getBool(context, "assign_default");
         if (setDefault) {
